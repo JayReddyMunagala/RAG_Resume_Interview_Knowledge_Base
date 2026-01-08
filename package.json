@@ -1,0 +1,8 @@
+{
+  "name": "rag-knowledge-base",
+  "private": true,
+  "description": "RAG-powered Resume & Interview Knowledge Base built with Python, Flask, LangChain, and Supabase",
+  "scripts": {
+    "test": "python test_system.py sample_resume.txt"
+  }
+}

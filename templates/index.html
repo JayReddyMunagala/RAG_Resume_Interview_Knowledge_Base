@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RAG Knowledge Base - Resume & Interview Assistant</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .card h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .upload-section {
+            margin-bottom: 20px;
+        }
+
+        .file-input-wrapper {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+            width: 100%;
+            margin-bottom: 15px;
+        }
+
+        .file-input-wrapper input[type=file] {
+            position: absolute;
+            left: -9999px;
+        }
+
+        .file-input-label {
+            display: block;
+            padding: 15px;
+            background: #f8f9fa;
+            border: 2px dashed #667eea;
+            border-radius: 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .file-input-label:hover {
+            background: #e9ecef;
+            border-color: #764ba2;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            width: 100%;
+            transition: all 0.3s;
+        }
+
+        .btn:hover {
+            background: #764ba2;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            margin-top: 10px;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        .document-list {
+            margin-top: 20px;
+        }
+
+        .document-item {
+            padding: 12px;
+            background: #f8f9fa;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .document-item .info {
+            flex: 1;
+        }
+
+        .document-item .filename {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .document-item .meta {
+            font-size: 0.85em;
+            color: #6c757d;
+            margin-top: 4px;
+        }
+
+        .document-item button {
+            padding: 6px 12px;
+            background: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .document-item button:hover {
+            background: #c82333;
+        }
+
+        .chat-container {
+            height: 600px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        .message {
+            margin-bottom: 20px;
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.user {
+            text-align: right;
+        }
+
+        .message-bubble {
+            display: inline-block;
+            padding: 12px 18px;
+            border-radius: 18px;
+            max-width: 80%;
+            word-wrap: break-word;
+        }
+
+        .message.user .message-bubble {
+            background: #667eea;
+            color: white;
+        }
+
+        .message.assistant .message-bubble {
+            background: white;
+            color: #333;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .sources {
+            margin-top: 10px;
+            padding: 10px;
+            background: #e9ecef;
+            border-radius: 8px;
+            font-size: 0.85em;
+        }
+
+        .sources h4 {
+            margin-bottom: 8px;
+            color: #495057;
+        }
+
+        .source-item {
+            padding: 8px;
+            background: white;
+            border-radius: 4px;
+            margin-bottom: 6px;
+            font-size: 0.9em;
+        }
+
+        .input-area {
+            display: flex;
+            gap: 10px;
+        }
+
+        .input-area input {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+
+        .input-area input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .input-area button {
+            width: auto;
+            padding: 12px 30px;
+        }
+
+        .evaluation-section {
+            grid-column: 1 / -1;
+        }
+
+        .evaluation-controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .evaluation-controls button {
+            flex: 1;
+        }
+
+        .results {
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            margin-top: 15px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .result-summary {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .result-summary h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .stat {
+            display: inline-block;
+            margin-right: 20px;
+            padding: 8px 12px;
+            background: #e9ecef;
+            border-radius: 6px;
+            font-weight: 600;
+        }
+
+        .hit { color: #28a745; }
+        .miss { color: #dc3545; }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #6c757d;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .alert {
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+
+            .header h1 {
+                font-size: 1.8em;
+            }
+
+            .evaluation-controls {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎓 RAG Knowledge Base</h1>
+            <p>Resume & Interview Assistant with Retrieval-Augmented Generation</p>
+        </div>
+
+        <div class="main-content">
+            <div class="card">
+                <h2>📄 Document Management</h2>
+
+                <div class="upload-section">
+                    <div class="file-input-wrapper">
+                        <input type="file" id="fileInput" accept=".pdf,.txt">
+                        <label for="fileInput" class="file-input-label">
+                            📁 Choose a file (PDF or TXT)
+                            <div id="fileName" style="margin-top: 8px; color: #667eea; font-weight: 600;"></div>
+                        </label>
+                    </div>
+                    <button class="btn" onclick="uploadDocument()">Upload & Process</button>
+                    <button class="btn btn-secondary" onclick="loadDocuments()">Refresh Documents</button>
+                </div>
+
+                <div id="uploadStatus"></div>
+
+                <div class="document-list" id="documentList">
+                    <div class="loading">
+                        <div class="spinner"></div>
+                        <p>Loading documents...</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>💬 Ask Questions</h2>
+                <div class="chat-container">
+                    <div class="messages" id="messages">
+                        <div class="message assistant">
+                            <div class="message-bubble">
+                                Hello! I'm your RAG-powered assistant. Upload your resume, job descriptions, or interview notes, and I'll help answer questions about them. I only use information from your uploaded documents!
+                            </div>
+                        </div>
+                    </div>
+                    <div class="input-area">
+                        <input type="text" id="questionInput" placeholder="Ask a question about your documents..." onkeypress="handleKeyPress(event)">
+                        <button class="btn" onclick="askQuestion()">Ask</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card evaluation-section">
+            <h2>📊 Evaluation & Testing</h2>
+            <div class="evaluation-controls">
+                <button class="btn" onclick="loadSampleQuestions()">Load 20 Sample Questions</button>
+                <button class="btn" onclick="runEvaluation()">Run Full Evaluation</button>
+                <button class="btn btn-secondary" onclick="viewReport()">View Hit-Rate Report</button>
+            </div>
+            <div id="evaluationResults"></div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('fileInput').addEventListener('change', function(e) {
+            const fileName = e.target.files[0]?.name || '';
+            document.getElementById('fileName').textContent = fileName ? `Selected: ${fileName}` : '';
+        });
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                askQuestion();
+            }
+        }
+
+        async function uploadDocument() {
+            const fileInput = document.getElementById('fileInput');
+            const file = fileInput.files[0];
+
+            if (!file) {
+                showAlert('uploadStatus', 'Please select a file first', 'error');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            showAlert('uploadStatus', 'Uploading and processing document...', 'info');
+
+            try {
+                const response = await fetch('/api/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showAlert('uploadStatus', `✓ ${result.filename} uploaded successfully! Created ${result.num_chunks} chunks.`, 'success');
+                    fileInput.value = '';
+                    document.getElementById('fileName').textContent = '';
+                    loadDocuments();
+                } else {
+                    showAlert('uploadStatus', `Error: ${result.error}`, 'error');
+                }
+            } catch (error) {
+                showAlert('uploadStatus', `Error: ${error.message}`, 'error');
+            }
+        }
+
+        async function loadDocuments() {
+            const listElement = document.getElementById('documentList');
+            listElement.innerHTML = '<div class="loading"><div class="spinner"></div><p>Loading...</p></div>';
+
+            try {
+                const response = await fetch('/api/documents');
+                const result = await response.json();
+
+                if (result.success && result.documents.length > 0) {
+                    listElement.innerHTML = result.documents.map(doc => `
+                        <div class="document-item">
+                            <div class="info">
+                                <div class="filename">${doc.filename}</div>
+                                <div class="meta">${doc.file_type.toUpperCase()} • ${new Date(doc.uploaded_at).toLocaleDateString()}</div>
+                            </div>
+                            <button onclick="deleteDocument('${doc.id}')">Delete</button>
+                        </div>
+                    `).join('');
+                } else {
+                    listElement.innerHTML = '<p style="text-align: center; color: #6c757d; padding: 20px;">No documents uploaded yet</p>';
+                }
+            } catch (error) {
+                listElement.innerHTML = `<p style="color: red;">Error loading documents: ${error.message}</p>`;
+            }
+        }
+
+        async function deleteDocument(documentId) {
+            if (!confirm('Are you sure you want to delete this document?')) return;
+
+            try {
+                const response = await fetch(`/api/documents/${documentId}`, {
+                    method: 'DELETE'
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    loadDocuments();
+                }
+            } catch (error) {
+                alert(`Error: ${error.message}`);
+            }
+        }
+
+        async function askQuestion() {
+            const input = document.getElementById('questionInput');
+            const question = input.value.trim();
+
+            if (!question) return;
+
+            addMessage('user', question);
+            input.value = '';
+
+            addMessage('assistant', 'Thinking...', true);
+
+            try {
+                const response = await fetch('/api/ask', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ question })
+                });
+
+                const result = await response.json();
+
+                removeLoadingMessage();
+
+                if (result.success) {
+                    addMessage('assistant', result.answer, false, result.sources, result.found_in_kb);
+                } else {
+                    addMessage('assistant', `Error: ${result.error}`, false);
+                }
+            } catch (error) {
+                removeLoadingMessage();
+                addMessage('assistant', `Error: ${error.message}`, false);
+            }
+        }
+
+        function addMessage(type, text, isLoading = false, sources = null, foundInKb = false) {
+            const messagesDiv = document.getElementById('messages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}`;
+
+            let content = `<div class="message-bubble">${text}</div>`;
+
+            if (sources && sources.length > 0) {
+                content += '<div class="sources"><h4>📚 Sources:</h4>';
+                sources.forEach((source, idx) => {
+                    content += `<div class="source-item">
+                        <strong>Source ${idx + 1}</strong> (Similarity: ${(source.similarity * 100).toFixed(1)}%)
+                        <br>${source.content.substring(0, 150)}...
+                    </div>`;
+                });
+                content += '</div>';
+            }
+
+            messageDiv.innerHTML = content;
+
+            if (isLoading) {
+                messageDiv.id = 'loadingMessage';
+            }
+
+            messagesDiv.appendChild(messageDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        function removeLoadingMessage() {
+            const loadingMsg = document.getElementById('loadingMessage');
+            if (loadingMsg) loadingMsg.remove();
+        }
+
+        async function loadSampleQuestions() {
+            const resultsDiv = document.getElementById('evaluationResults');
+            resultsDiv.innerHTML = '<div class="loading"><div class="spinner"></div><p>Loading sample questions...</p></div>';
+
+            try {
+                const response = await fetch('/api/evaluation/load-sample', {
+                    method: 'POST'
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    resultsDiv.innerHTML = `<div class="alert alert-success">${result.message}</div>`;
+                } else {
+                    resultsDiv.innerHTML = `<div class="alert alert-error">Error: ${result.error}</div>`;
+                }
+            } catch (error) {
+                resultsDiv.innerHTML = `<div class="alert alert-error">Error: ${error.message}</div>`;
+            }
+        }
+
+        async function runEvaluation() {
+            const resultsDiv = document.getElementById('evaluationResults');
+            resultsDiv.innerHTML = '<div class="loading"><div class="spinner"></div><p>Running evaluation... This may take a minute...</p></div>';
+
+            try {
+                const response = await fetch('/api/evaluation/run', {
+                    method: 'POST'
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    let html = `
+                        <div class="result-summary">
+                            <h3>Evaluation Results</h3>
+                            <div>
+                                <span class="stat">Total Questions: ${result.total_questions}</span>
+                                <span class="stat hit">Hits: ${result.hit_count}</span>
+                                <span class="stat">Hit Rate: ${result.overall_hit_rate}%</span>
+                            </div>
+                        </div>
+                        <div class="results">
+                    `;
+
+                    result.results.forEach((r, idx) => {
+                        const status = r.hit_rate ? '<span class="hit">✓ HIT</span>' : '<span class="miss">✗ MISS</span>';
+                        html += `
+                            <div style="margin-bottom: 15px; padding: 12px; background: white; border-radius: 6px;">
+                                <strong>${idx + 1}. ${status}</strong><br>
+                                <strong>Q:</strong> ${r.question}<br>
+                                <strong>A:</strong> ${r.answer.substring(0, 200)}...
+                            </div>
+                        `;
+                    });
+
+                    html += '</div>';
+                    resultsDiv.innerHTML = html;
+                } else {
+                    resultsDiv.innerHTML = `<div class="alert alert-error">Error: ${result.error}</div>`;
+                }
+            } catch (error) {
+                resultsDiv.innerHTML = `<div class="alert alert-error">Error: ${error.message}</div>`;
+            }
+        }
+
+        async function viewReport() {
+            const resultsDiv = document.getElementById('evaluationResults');
+            resultsDiv.innerHTML = '<div class="loading"><div class="spinner"></div><p>Generating report...</p></div>';
+
+            try {
+                const response = await fetch('/api/evaluation/report');
+                const report = await response.text();
+
+                resultsDiv.innerHTML = `<pre style="background: #1e1e1e; color: #d4d4d4; padding: 20px; border-radius: 8px; overflow-x: auto; font-size: 14px;">${report}</pre>`;
+            } catch (error) {
+                resultsDiv.innerHTML = `<div class="alert alert-error">Error: ${error.message}</div>`;
+            }
+        }
+
+        function showAlert(elementId, message, type) {
+            const element = document.getElementById(elementId);
+            const alertClass = type === 'error' ? 'alert-error' : 'alert-success';
+            element.innerHTML = `<div class="alert ${alertClass}">${message}</div>`;
+
+            if (type === 'success') {
+                setTimeout(() => {
+                    element.innerHTML = '';
+                }, 5000);
+            }
+        }
+
+        loadDocuments();
+    </script>
+</body>
+</html>
